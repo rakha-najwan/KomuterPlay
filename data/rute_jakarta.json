@@ -1,0 +1,155 @@
+
+{
+  "metadata": {
+    "nama_proyek": "KomuterPlay",
+    "wilayah_pilot": "Sudirman-Thamrin-Blok M",
+    "status_data": "prototype",
+    "catatan": "Koordinat, tarif, dan durasi merupakan data demo yang perlu diverifikasi sebelum digunakan sebagai data final."
+  },
+  "stasiun_halte": [
+    {
+      "id": "dukuh_atas",
+      "nama": "Dukuh Atas BNI",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta", "KRL Commuter Line", "Transjakarta"],
+      "latitude": -6.2004,
+      "longitude": 106.8228
+    },
+    {
+      "id": "bundaran_hi",
+      "nama": "Bundaran HI",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta", "Transjakarta"],
+      "latitude": -6.1935,
+      "longitude": 106.8230
+    },
+    {
+      "id": "setiabudi",
+      "nama": "Setiabudi Astra",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta"],
+      "latitude": -6.2087,
+      "longitude": 106.8218
+    },
+    {
+      "id": "bendungan_hilir",
+      "nama": "Bendungan Hilir",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta", "Transjakarta"],
+      "latitude": -6.2191,
+      "longitude": 106.8175
+    },
+    {
+      "id": "istora",
+      "nama": "Istora Mandiri",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta"],
+      "latitude": -6.2222,
+      "longitude": 106.8017
+    },
+    {
+      "id": "senayan",
+      "nama": "Senayan Mastercard",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta"],
+      "latitude": -6.2265,
+      "longitude": 106.8025
+    },
+    {
+      "id": "asean",
+      "nama": "ASEAN",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta", "Transjakarta"],
+      "latitude": -6.2383,
+      "longitude": 106.7983
+    },
+    {
+      "id": "blok_m",
+      "nama": "Blok M BCA",
+      "jenis": "stasiun",
+      "moda": ["MRT Jakarta", "Transjakarta"],
+      "latitude": -6.2442,
+      "longitude": 106.7990
+    }
+  ],
+  "koneksi_antarmoda": [
+    {
+      "asal": "dukuh_atas",
+      "tujuan": "bundaran_hi",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 3,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "bundaran_hi",
+      "tujuan": "setiabudi",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 3,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "setiabudi",
+      "tujuan": "bendungan_hilir",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 2,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "bendungan_hilir",
+      "tujuan": "istora",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 3,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "istora",
+      "tujuan": "senayan",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 2,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "senayan",
+      "tujuan": "asean",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 3,
+      "tarif_estimasi": 3000
+    },
+    {
+      "asal": "asean",
+      "tujuan": "blok_m",
+      "moda": "MRT Jakarta",
+      "estimasi_menit": 2,
+      "tarif_estimasi": 3000
+    }
+  ],
+ 
+  "info_lokasi": [
+    {
+      "id": "info_001",
+      "stasiun_id": "dukuh_atas",
+      "kategori": "fasilitas",
+      "nama": "Contoh fasilitas publik",
+      "deskripsi": "Data fasilitas di sekitar stasiun yang perlu diverifikasi.",
+      "status_verifikasi": "perlu_verifikasi"
+    },
+    {
+      "id": "info_002",
+      "stasiun_id": "blok_m",
+      "kategori": "umkm",
+      "nama": "Contoh UMKM",
+      "deskripsi": "Data rekomendasi UMKM di sekitar stasiun yang perlu diverifikasi.",
+      "status_verifikasi": "perlu_verifikasi"
+    }
+  ],
+  "discovery_pins": [
+    {
+      "id": "discovery_001",
+      "stasiun_terdekat": "blok_m",
+      "nama": "Contoh lokasi eksplorasi",
+      "deskripsi": "Lokasi eksplorasi demo untuk fitur check-in.",
+      "poin_reward": 30,
+      "status_verifikasi": "perlu_verifikasi"
+    }
+  ]
+}
