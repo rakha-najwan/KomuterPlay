@@ -99,6 +99,88 @@ def checkout_tiket_terpadu(
 
 
 # Blok uji coba mandiri menggunakan dummy data sesuai kontrak Anggota 2
+def tautkan_kartu_kmt(user: AkunKomuter, nomor_kartu: str, saldo_awal: int = 25000) -> tuple[bool, str]:
+    """Menautkan nomor fisik Kartu Multi Trip (KMT) ke akun pengguna."""
+    nomor_bersih = nomor_kartu.strip().replace(" ", "")
+    if len(nomor_bersih) < 8 or not nomor_bersih.isdigit():
+        return False, "Nomor KMT harus berupa angka minimal 8 digit."
+
+    user.tautkan_kmt(nomor_bersih, saldo_awal)
+    simpan_akun(user)
+    return True, f"KMT {nomor_bersih} berhasil ditautkan (Saldo: Rp{saldo_awal:,})."
+
+
+def proses_topup_kmt(user: AkunKomuter, nominal: int) -> tuple[bool, str]:
+    """Simulasi top-up saldo KMT."""
+    if user.kmt is None:
+        return False, "Belum ada kartu KMT yang ditautkan."
+    if nominal < 10000:
+        return False, "Minimal top-up KMT adalah Rp10.000."
+
+    user.kmt.top_up(nominal)
+    simpan_akun(user)
+    return True, f"Top-up KMT Rp{nominal:,} berhasil! Saldo KMT: Rp{user.kmt.get_saldo():,}."
+
+
+def simulasi_tap_kmt(
+    user: AkunKomuter,
+    stasiun_asal: str,
+    stasiun_tujuan: str,
+    tarif: int = 4000,
+    poin_reward: int = 35
+) -> dict:
+    """Simulasi tap-in/tap-out KMT yang otomatis memotong saldo KMT dan menyinkronkan poin."""
+    if user.kmt is None:
+        return {"sukses": False, "pesan": "Tautkan kartu KMT terlebih dahulu.", "tiket": None}
+
+    tiket = user.beli_tiket(
+        asal=stasiun_asal,
+        tujuan=stasiun_tujuan,
+        daftar_moda=["KRL Commuter Line (Tap KMT)"],
+        total_tarif=tarif,
+        poin_reward=poin_reward,
+        metode="KMT"
+    )
+    if tiket is None:
+        return {"sukses": False, "pesan": f"Saldo KMT tidak cukup (butuh Rp{tarif:,}).", "tiket": None}
+
+    simpan_akun(user)
+    return {
+        "sukses": True,
+        "pesan": f"Tap KMT berhasil! Saldo terpotong Rp{tarif:,} & +{poin_reward} Poin tersinkron.",
+        "tiket": tiket
+    }
+
+
+def pesan_ojol_penghubung(
+    user: AkunKomuter,
+    jenis_layanan: str,
+    lokasi_jemput: str,
+    lokasi_tujuan: str,
+    jarak_km: float
+) -> dict:
+    """Modul pemesanan ojek online penghubung (First-Mile / Last-Mile) dibayar via E-Money."""
+    tarif = max(8000, int(jarak_km * 3000))
+    poin_reward = 25
+
+    tiket = user.beli_tiket(
+        asal=lokasi_jemput,
+        tujuan=lokasi_tujuan,
+        daftar_moda=[f"Ojol Penghubung ({jenis_layanan})"],
+        total_tarif=tarif,
+        poin_reward=poin_reward,
+        metode="EMONEY"
+    )
+    if tiket is None:
+        return {"sukses": False, "pesan": f"Saldo E-Money kurang (butuh Rp{tarif:,}).", "tiket": None}
+
+    simpan_akun(user)
+    return {
+        "sukses": True,
+        "pesan": f"Driver Ojol menuju {lokasi_jemput}! Tarif Rp{tarif:,} & +{poin_reward} Poin.",
+        "tiket": tiket
+    }
+
 if __name__ == "__main__":
     user = muat_akun("U01", "Budi Komuter")
     print("Saldo awal:", user.dompet.get_saldo(), "| Poin awal:", user.get_poin())
