@@ -1,4 +1,5 @@
 import streamlit as st
+from ui.gamify_view import render_task_event, render_redeem
 
 # 1. Pengaturan halaman
 st.set_page_config(
@@ -106,14 +107,17 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # 3. Dummy data sementara (nanti diganti metode dari models.py milik Anggota 1)
-dummy_user = {
-    "nama": "Budi Komuter",
-    "saldo": 50000,
-    "poin": 120,
-    "target_poin_level": 200,
-    "level": "Level 1 • Pejalan Pemula",
-    "streak": 3
-}
+if "user_data" not in st.session_state:
+    st.session_state.user_data = {
+        "nama": "Budi Komuter",
+        "saldo": 50000,
+        "poin": 120,
+        "target_poin_level": 200,
+        "level": "Level 1 • Pejalan Pemula",
+        "streak": 3
+    }
+dummy_user = st.session_state.user_data
+
 
 # Daftar menu utama
 DAFTAR_MENU = [
@@ -227,12 +231,7 @@ elif menu == "🗺️ Peta Interaktif":
         st.write("Pengguna dapat melihat rute KRL, MRT, LRT, dan TransJakarta dengan penanda stasiun yang jelas.")
 
 elif menu == "🎯 Task & Event":
-    st.subheader("🎯 Task & Event Harian")
-    with st.container(border=True):
-        st.info("Area fitur **Anggota 3 (Gamifikasi)**: Nanti akan dihubungkan ke `ui/gamify_view.py` dan `core/gamification.py`.")
-        st.write("Contoh tampilan misi yang akan dibuat:")
-        st.checkbox("Naik transportasi umum hari ini (+20 Poin)", disabled=True)
-        st.checkbox("Tap-in di 2 moda transportasi berbeda (+50 Poin)", disabled=True)
+    render_task_event(dummy_user)
 
 elif menu == "💳 E-Money & Tiket":
     st.subheader("💳 E-Money & Tiket Terpadu")
@@ -241,7 +240,4 @@ elif menu == "💳 E-Money & Tiket":
         st.write("Pengguna dapat memantau saldo, riwayat transaksi, dan tiket aktif.")
 
 elif menu == "🎁 Redeem Point":
-    st.subheader("🎁 Katalog Redeem Point")
-    with st.container(border=True):
-        st.info("Area fitur **Anggota 3 (Gamifikasi)**: Nanti katalog voucher akan dihubungkan ke `ui/gamify_view.py`.")
-        st.write("Pengguna dapat menukarkan poin dengan potongan tiket atau voucher merchant.")
+    render_redeem(dummy_user)
