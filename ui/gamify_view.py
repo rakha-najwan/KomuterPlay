@@ -1,27 +1,47 @@
 # ui/gamify_view.py
 import streamlit as st
+from core.models import AkunKomuter
 from core.gamification import (
     DEFAULT_TASKS,
     REDEEM_CATALOG,
+    checkin_harian,
     klaim_misi,
     tukar_poin,
 )
 
 
 def _init_gamify_state():
-    """Menyiapkan state sementara agar progres misi & voucher tersimpan saat diklik."""
+    """Menyiapkan state sesi untuk pelacakan misi & check-in harian."""
     if "misi_selesai" not in st.session_state:
         st.session_state.misi_selesai = set()
-    if "voucher_dimiliki" not in st.session_state:
-        st.session_state.voucher_dimiliki = []
+    if "sudah_checkin" not in st.session_state:
+        st.session_state.sudah_checkin = False
 
 
-def render_task_event(user: dict):
-    """Menampilkan halaman Task & Event."""
+def render_task_event(user: AkunKomuter):
+    """Menampilkan halaman Check-in Harian, Task, dan Event."""
     _init_gamify_state()
 
     st.subheader("🎯 Task & Event Harian")
     st.write("Selesaikan misi perjalanan di bawah ini untuk mengumpulkan poin dan naik level.")
+
+    # Kartu Check-in Harian (Streak)
+    with st.container(border=True):
+        c_info, c_btn = st.columns([3, 1])
+        with c_info:
+            st.markdown(f"#### 🔥 Check-in Harian (Streak: {user.streak} Hari)")
+            st.write("Ambil bonus harianmu sekarang untuk menjaga streak perjalanan!")
+        with c_btn:
+            st.write("")
+            if st.session_state.sudah_checkin:
+                st.button("✅ Sudah Check-in", disabled=True, use_container_width=True)
+            else:
+                if st.button("Check-in +15", type="primary", use_container_width=True):
+                    sukses, pesan = checkin_harian(user, st.session_state.sudah_checkin)
+                    if sukses:
+                        st.session_state.sudah_checkin = True
+                        st.toast(pesan, icon="🔥")
+                        st.rerun()
 
     tab_harian, tab_event = st.tabs(["📅 Misi Harian", "🎉 Event Spesial"])
 
@@ -36,7 +56,7 @@ def render_task_event(user: dict):
             _render_task_card(user, task)
 
 
-def _render_task_card(user: dict, task: dict):
+def _render_task_card(user: AkunKomuter, task: dict):
     sudah_klaim = task["id"] in st.session_state.misi_selesai
 
     with st.container(border=True):
@@ -48,7 +68,7 @@ def _render_task_card(user: dict, task: dict):
             st.caption(f"Hadiah: **+{task['poin']} Poin**")
 
         with col_aksi:
-            st.write("")  # spasi biar tombol sejajar tengah
+            st.write("")
             if sudah_klaim:
                 st.button(
                     "✅ Selesai",
@@ -71,12 +91,13 @@ def _render_task_card(user: dict, task: dict):
                         st.warning(pesan)
 
 
-def render_redeem(user: dict):
-    """Menampilkan halaman Katalog Redeem Point."""
+def render_redeem(user: AkunKomuter):
+    """Menampilkan halaman Katalog Redeem Point & Voucher tersimpan di DB."""
     _init_gamify_state()
 
+    poin_user = user.get_poin()
     st.subheader("🎁 Katalog Redeem Point")
-    st.write(f"Poin kamu saat ini: **{user['poin']} Poin**. Pilih hadiah yang ingin kamu tukarkan:")
+    st.write(f"Poin kamu saat ini: **{poin_user} Poin**. Pilih hadiah yang ingin kamu tukarkan:")
 
     col1, col2 = st.columns(2)
     for idx, voucher in enumerate(REDEEM_CATALOG):
@@ -87,7 +108,7 @@ def render_redeem(user: dict):
                 st.write(voucher["deskripsi"])
                 st.markdown(f"**Harga: {voucher['harga_poin']} Poin**")
 
-                cukup = user["poin"] >= voucher["harga_poin"]
+                cukup = poin_user >= voucher["harga_poin"]
                 if st.button(
                     "Tukar Poin" if cukup else "Poin Belum Cukup",
                     key=f"redeem_{voucher['id']}",
@@ -95,9 +116,7 @@ def render_redeem(user: dict):
                     disabled=not cukup,
                     use_container_width=True
                 ):
-                    sukses, pesan = tukar_poin(
-                        user, voucher["id"], st.session_state.voucher_dimiliki
-                    )
+                    sukses, pesan = tukar_poin(user, voucher["id"])
                     if sukses:
                         st.balloons()
                         st.toast(pesan, icon="🎁")
@@ -105,9 +124,9 @@ def render_redeem(user: dict):
                     else:
                         st.error(pesan)
 
-    # Tampilkan voucher yang sudah berhasil ditukar
-    if st.session_state.voucher_dimiliki:
+    # Tampilkan voucher aktif yang tersimpan di AkunKomuter / SQLite
+    if user.voucher_aktif:
         st.divider()
         st.subheader("🎟️ Voucher Milikmu")
-        for i, nama_vcr in enumerate(st.session_state.voucher_dimiliki, start=1):
+        for i, nama_vcr in enumerate(user.voucher_aktif, start=1):
             st.success(f"{i}. {nama_vcr} — *Siap digunakan*")

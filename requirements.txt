@@ -3,3 +3,4 @@ folium
 streamlit-folium
 qrcode
 Pillow
+streamlit-option-menu

@@ -1,14 +1,8 @@
 # core/gamification.py
+from core.models import AkunKomuter, Misi
+from core.database import simpan_akun
 
-# 1. Daftar Level Komuter
-LEVEL_THRESHOLDS = [
-    (0, "Level 1 • Pejalan Pemula", 200),
-    (200, "Level 2 • Komuter Rutin", 500),
-    (500, "Level 3 • Penjelajah Kota", 1000),
-    (1000, "Level 4 • Master Transum", 2000),
-]
-
-# 2. Daftar Misi Harian & Event (Task & Event)
+# 1. Daftar Misi Harian & Event
 DEFAULT_TASKS = [
     {
         "id": "task_1",
@@ -44,7 +38,7 @@ DEFAULT_TASKS = [
     },
 ]
 
-# 3. Katalog Hadiah (Redeem Point)
+# 2. Katalog Hadiah (Redeem Point)
 REDEEM_CATALOG = [
     {
         "id": "vcr_1",
@@ -65,7 +59,7 @@ REDEEM_CATALOG = [
     {
         "id": "vcr_3",
         "nama": "Cashback Saldo E-Money Rp 10.000",
-        "deskripsi": "Langsung masuk ke saldo E-Money KomuterPlay kamu.",
+        "deskripsi": "Langsung menambah saldo E-Money KomuterPlay kamu sebesar Rp 10.000.",
         "harga_poin": 300,
         "kategori": "E-Money",
         "ikon": "💳"
@@ -81,21 +75,34 @@ REDEEM_CATALOG = [
 ]
 
 
-def hitung_level(poin: int):
-    """Mengembalikan nama level saat ini dan target poin untuk level berikutnya."""
-    nama_level = LEVEL_THRESHOLDS[0][1]
-    target_berikutnya = LEVEL_THRESHOLDS[0][2]
+def info_progres_level(poin: int):
+    """Menghitung rasio progress bar dan teks level sesuai aturan AkunKomuter."""
+    if poin < 300:
+        rasio = min(poin / 300, 1.0)
+        teks = f"Progres Level: {poin} / 300 poin menuju Komuter Andalan"
+    elif poin < 1000:
+        rasio = min((poin - 300) / (1000 - 300), 1.0)
+        teks = f"Progres Level: {poin} / 1000 poin menuju Komuter Sultan"
+    else:
+        rasio = 1.0
+        teks = f"Level Maksimal Tercapai! ({poin} Poin • Komuter Sultan)"
+    return rasio, teks
 
-    for batas_bawah, nama, target in LEVEL_THRESHOLDS:
-        if poin >= batas_bawah:
-            nama_level = nama
-            target_berikutnya = target
 
-    return nama_level, target_berikutnya
+def checkin_harian(user: AkunKomuter, sudah_checkin: bool):
+    """Menambah streak harian dan bonus poin check-in ke database."""
+    if sudah_checkin:
+        return False, "Kamu sudah check-in hari ini! Kembali besok untuk lanjutkan streak."
+
+    user.streak += 1
+    bonus_poin = 15
+    user.tambah_poin(bonus_poin)
+    simpan_akun(user)
+    return True, f"Check-in berhasil! Streak jadi {user.streak} hari (+{bonus_poin} Poin)."
 
 
-def klaim_misi(user: dict, task_id: str, selesai_set: set):
-    """Menambahkan poin user jika misi belum pernah diklaim."""
+def klaim_misi(user: AkunKomuter, task_id: str, selesai_set: set):
+    """Memproses klaim misi menggunakan class Misi & AkunKomuter lalu simpan ke DB."""
     if task_id in selesai_set:
         return False, "Misi ini sudah pernah kamu klaim!"
 
@@ -103,33 +110,33 @@ def klaim_misi(user: dict, task_id: str, selesai_set: set):
     if not task:
         return False, "Misi tidak ditemukan."
 
-    user["poin"] += task["poin"]
-    selesai_set.add(task_id)
+    misi_obj = Misi(task["id"], task["judul"], target=1, reward_poin=task["poin"])
+    misi_obj.tambah_progres(1)
 
-    # Update level & target otomatis
-    level_baru, target_baru = hitung_level(user["poin"])
-    user["level"] = level_baru
-    user["target_poin_level"] = target_baru
+    if user.klaim_misi(misi_obj):
+        selesai_set.add(task_id)
+        simpan_akun(user)
+        return True, f"Berhasil! Kamu dapat +{task['poin']} Poin dari '{task['judul']}'."
 
-    return True, f"Berhasil! Kamu dapat +{task['poin']} Poin dari '{task['judul']}'."
+    return False, "Gagal mengklaim misi."
 
 
-def tukar_poin(user: dict, voucher_id: str, riwayat_voucher: list):
-    """Mengurangi poin user dan menyimpan voucher ke riwayat jika poin cukup."""
+def tukar_poin(user: AkunKomuter, voucher_id: str):
+    """Menukarkan poin menjadi voucher & menyimpannya ke database SQLite."""
     voucher = next((v for v in REDEEM_CATALOG if v["id"] == voucher_id), None)
     if not voucher:
         return False, "Voucher tidak ditemukan."
 
-    if user["poin"] < voucher["harga_poin"]:
-        kurang = voucher["harga_poin"] - user["poin"]
+    poin_saat_ini = user.get_poin()
+    if poin_saat_ini < voucher["harga_poin"]:
+        kurang = voucher["harga_poin"] - poin_saat_ini
         return False, f"Poin belum cukup! Kamu masih kurang {kurang} poin lagi."
 
-    user["poin"] -= voucher["harga_poin"]
-    riwayat_voucher.append(voucher["nama"])
+    if user.redeem_voucher(voucher["nama"], voucher["harga_poin"]):
+        # Jika voucher cashback E-Money, langsung tambahkan saldo dompet user
+        if voucher["id"] == "vcr_3":
+            user.dompet.top_up(10000)
+        simpan_akun(user)
+        return True, f"Selamat! '{voucher['nama']}' berhasil ditukarkan."
 
-    # Update level & target otomatis
-    level_baru, target_baru = hitung_level(user["poin"])
-    user["level"] = level_baru
-    user["target_poin_level"] = target_baru
-
-    return True, f"Selamat! '{voucher['nama']}' berhasil ditukarkan."
+    return False, "Penukaran poin gagal diproses."

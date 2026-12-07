@@ -1,5 +1,15 @@
 import streamlit as st
+from core.database import muat_akun
+from core.gamification import info_progres_level
 from ui.gamify_view import render_task_event, render_redeem
+from ui.wallet_view import render_wallet
+
+# Pengaman otomatis untuk fitur Peta Interaktif Anggota 2
+try:
+    from ui.map_view import render_map
+    MAP_AVAILABLE = True
+except ImportError:
+    MAP_AVAILABLE = False
 
 # 1. Pengaturan halaman
 st.set_page_config(
@@ -12,20 +22,17 @@ st.set_page_config(
 # 2. CSS Kustom: Modern, kontras tinggi, ramah anak hingga lansia
 st.markdown("""
     <style>
-    /* Batasi lebar konten agar nyaman dibaca di layar lebar */
     .block-container {
         max-width: 980px;
         padding-top: 1.5rem;
         padding-bottom: 3rem;
     }
 
-    /* Perbesar teks dasar agar mudah dibaca semua usia */
     html, body, [class*="css"] {
         font-size: 16px;
         color: #1A2530;
     }
 
-    /* Header Banner bergaya transportasi publik */
     .hero-banner {
         background: linear-gradient(135deg, #0B3D91 0%, #0066B3 100%);
         color: white;
@@ -47,7 +54,6 @@ st.markdown("""
         font-size: 1.05rem;
     }
 
-    /* Kartu informasi (Saldo, Poin, Level) */
     .info-card {
         background-color: #FFFFFF;
         border: 1px solid #DCE5F0;
@@ -73,7 +79,6 @@ st.markdown("""
         color: #D9531E;
     }
 
-    /* Badge Level */
     .level-badge {
         display: inline-block;
         background-color: #FFF0E6;
@@ -85,7 +90,6 @@ st.markdown("""
         font-size: 0.9rem;
     }
 
-    /* Sidebar lebih rapi dan lega */
     section[data-testid="stSidebar"] {
         background-color: #FFFFFF;
         border-right: 1px solid #DCE5F0;
@@ -96,7 +100,6 @@ st.markdown("""
         font-weight: 500;
     }
 
-    /* Tombol besar, jelas, dan mudah ditekan */
     .stButton > button {
         border-radius: 10px;
         padding: 0.6rem 1.1rem;
@@ -106,18 +109,10 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# 3. Dummy data sementara (nanti diganti metode dari models.py milik Anggota 1)
-if "user_data" not in st.session_state:
-    st.session_state.user_data = {
-        "nama": "Budi Komuter",
-        "saldo": 50000,
-        "poin": 120,
-        "target_poin_level": 200,
-        "level": "Level 1 • Pejalan Pemula",
-        "streak": 3
-    }
-dummy_user = st.session_state.user_data
-
+# 3. Muat data akun asli dari SQLite (core/database.py)
+if "user" not in st.session_state:
+    st.session_state.user = muat_akun("U01", "Budi Komuter")
+user = st.session_state.user
 
 # Daftar menu utama
 DAFTAR_MENU = [
@@ -128,7 +123,6 @@ DAFTAR_MENU = [
     "🎁 Redeem Point"
 ]
 
-# State navigasi agar tombol pintasan di Beranda bisa pindah halaman
 if "menu_nav" not in st.session_state:
     st.session_state.menu_nav = DAFTAR_MENU[0]
 
@@ -148,26 +142,26 @@ with st.sidebar:
     )
 
     st.divider()
-    st.markdown(f"**Akun Aktif:** {dummy_user['nama']}")
-    st.markdown(f"<span class='level-badge'>⭐ {dummy_user['level']}</span>", unsafe_allow_html=True)
-    st.caption(f"🔥 Streak Harian: {dummy_user['streak']} hari berturut-turut")
+    st.markdown(f"**Akun Aktif:** {user.nama}")
+    st.markdown(f"<span class='level-badge'>⭐ {user.get_level()}</span>", unsafe_allow_html=True)
+    st.caption(f"🔥 Streak Harian: {user.streak} hari berturut-turut")
 
-# 5. Header Utama (Selalu tampil rapi di atas)
+# 5. Header Utama
 st.markdown(f"""
     <div class="hero-banner">
         <h1>🚆 KomuterPlay</h1>
-        <p>Halo, <b>{dummy_user['nama']}</b>! Perjalanan nyaman dengan transportasi umum, makin untung dengan poin.</p>
+        <p>Halo, <b>{user.nama}</b>! Perjalanan nyaman dengan transportasi umum, makin untung dengan poin.</p>
     </div>
 """, unsafe_allow_html=True)
 
-# 6. Ringkasan Saldo, Poin, dan Level (3 Kartu Kontras Tinggi)
+# 6. Ringkasan Saldo, Poin, dan Streak (Data asli dari AkunKomuter)
 col1, col2, col3 = st.columns(3)
 
 with col1:
     st.markdown(f"""
         <div class="info-card">
             <div class="info-label">💳 Saldo E-Money</div>
-            <div class="info-value">Rp {dummy_user['saldo']:,}</div>
+            <div class="info-value">Rp {user.dompet.get_saldo():,}</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -175,7 +169,7 @@ with col2:
     st.markdown(f"""
         <div class="info-card">
             <div class="info-label">⭐ Total Poin Kamu</div>
-            <div class="info-value-orange">{dummy_user['poin']} Poin</div>
+            <div class="info-value-orange">{user.get_poin()} Poin</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -183,16 +177,13 @@ with col3:
     st.markdown(f"""
         <div class="info-card">
             <div class="info-label">🔥 Streak Harian</div>
-            <div class="info-value">{dummy_user['streak']} Hari</div>
+            <div class="info-value">{user.streak} Hari</div>
         </div>
     """, unsafe_allow_html=True)
 
 # Progress bar menuju level berikutnya
-progress_val = min(dummy_user["poin"] / dummy_user["target_poin_level"], 1.0)
-st.progress(
-    progress_val,
-    text=f"Progres Level: {dummy_user['poin']} / {dummy_user['target_poin_level']} poin menuju Level 2"
-)
+progress_val, progress_text = info_progres_level(user.get_poin())
+st.progress(progress_val, text=progress_text)
 
 st.divider()
 
@@ -225,19 +216,18 @@ if menu == "🏠 Beranda":
             st.button("Buka Redeem Point", use_container_width=True, on_click=pindah_menu, args=("🎁 Redeem Point",))
 
 elif menu == "🗺️ Peta Interaktif":
-    st.subheader("🗺️ Peta Interaktif Transportasi Publik")
-    with st.container(border=True):
-        st.info("Area integrasi **Anggota 2**: Nanti fungsi `render_map(user)` akan ditampilkan langsung di sini.")
-        st.write("Pengguna dapat melihat rute KRL, MRT, LRT, dan TransJakarta dengan penanda stasiun yang jelas.")
+    if MAP_AVAILABLE:
+        render_map(user)
+    else:
+        st.subheader("🗺️ Peta Interaktif Transportasi Publik")
+        with st.container(border=True):
+            st.info("Mesin rute (`core/transit_engine.py`) sudah masuk! Menunggu Anggota 2 menyelesaikan tampilan `ui/map_view.py` (`render_map(user)`).")
 
 elif menu == "🎯 Task & Event":
-    render_task_event(dummy_user)
+    render_task_event(user)
 
 elif menu == "💳 E-Money & Tiket":
-    st.subheader("💳 E-Money & Tiket Terpadu")
-    with st.container(border=True):
-        st.info("Area integrasi **Anggota 1**: Nanti fungsi `render_wallet(user)` akan ditampilkan langsung di sini.")
-        st.write("Pengguna dapat memantau saldo, riwayat transaksi, dan tiket aktif.")
+    render_wallet(user)
 
 elif menu == "🎁 Redeem Point":
-    render_redeem(dummy_user)
+    render_redeem(user)
