@@ -1,177 +1,394 @@
-import os
+import json
+import html
 import sys
+from pathlib import Path
+
 import streamlit as st
 import folium
 from streamlit_folium import st_folium
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
 
-from core.models import AkunKomuter
+# ============================================================
+# PATH PROYEK
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = BASE_DIR / "data" / "rute_jakarta.json"
+
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 from core.database import simpan_akun
-from core.transit_engine import muat_data, cari_jalur, cari_rute
+from core.transit_engine import cari_jalur, cari_rute
 
 
-def render_map(user: AkunKomuter) -> None:
-    """Fungsi UI Peta Interaktif, Pencarian Rute, & Discovery Pins untuk app.py."""
-    st.subheader("🗺️ Peta Interaktif & Pencarian Rute Antarmoda")
+# ============================================================
+# MEMUAT DATA
+# ============================================================
 
-    # 1. Muat dataset stasiun, UMKM, dan Discovery Pins
-    data = muat_data()
-    daftar_stasiun = data["stasiun_halte"]
-    id_ke_stasiun = {s["id"]: s for s in daftar_stasiun}
-    nama_ke_id = {s["nama"]: s["id"] for s in daftar_stasiun}
-    daftar_nama = list(nama_ke_id.keys())
+def muat_data_map():
+    try:
+        with open(DATA_PATH, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        st.error("File data/rute_jakarta.json tidak ditemukan.")
+        return {}
+    except json.JSONDecodeError:
+        st.error("Format JSON tidak valid.")
+        return {}
 
-    # Kelompokkan info UMKM & Discovery Pins berdasarkan nama stasiun
-    umkm_per_stasiun = {}
-    for info in data.get("info_lokasi", []):
-        umkm_per_stasiun.setdefault(info["nama_stasiun"], []).append(info)
 
-    pin_per_stasiun = {}
-    for pin in data.get("discovery_pins", []):
-        pin_per_stasiun.setdefault(pin["nama_stasiun"], []).append(pin)
+# ============================================================
+# HELPER
+# ============================================================
 
-    # Notifikasi check-in poin
+def format_rupiah(nominal):
+    return f"Rp {int(nominal):,}".replace(",", ".")
+
+
+def aman(teks):
+    return html.escape(str(teks))
+
+
+def ambil_stasiun_terdekat(item):
+    return (
+        item.get("stasiun_terdekat")
+        or item.get("nama_stasiun")
+        or item.get("stasiun")
+        or ""
+    )
+
+
+def ambil_daftar_rute(hasil):
+    if isinstance(hasil, dict):
+        return hasil.get("jalur", [])
+    if isinstance(hasil, list):
+        return hasil
+    return []
+
+
+def buat_koridor_mrt(koneksi):
+    """Menyusun urutan koridor MRT berdasarkan koneksi MRT Jakarta dalam dataset."""
+    koneksi_mrt = [
+        item for item in koneksi
+        if item.get("moda") == "MRT Jakarta"
+    ]
+
+    if not koneksi_mrt:
+        return []
+
+    jalur = [koneksi_mrt[0]["asal"]]
+    for item in koneksi_mrt:
+        asal = item["asal"]
+        tujuan = item["tujuan"]
+        if jalur[-1] == asal:
+            jalur.append(tujuan)
+
+    return jalur
+
+
+def buat_popup_stasiun(item, daftar_umkm, daftar_pin):
+    nama = aman(item.get("nama", "Stasiun"))
+    moda = ", ".join(item.get("moda", []))
+
+    bagian_umkm = "".join(
+        f"<li><b>{aman(lokasi.get('nama', 'UMKM'))}</b><br>{aman(lokasi.get('deskripsi', ''))}</li>"
+        for lokasi in daftar_umkm
+    ) or "<li>Belum ada data UMKM.</li>"
+
+    bagian_pin = "".join(
+        f"<li><b>{aman(pin.get('nama', 'Lokasi'))}</b><br>"
+        f"{aman(pin.get('deskripsi', ''))}<br>"
+        f"Reward: +{pin.get('poin_reward', 0)} poin</li>"
+        for pin in daftar_pin
+    ) or "<li>Belum ada Discovery Pin.</li>"
+
+    return f"""
+    <div style="width: 250px; font-family: Arial, sans-serif; font-size: 12px;">
+        <h3 style="color:#1769AA; margin:0 0 6px 0;">🚆 {nama}</h3>
+        <b>Moda transportasi:</b><br>{aman(moda)}
+        <hr style="margin:6px 0;">
+        <b>🍜 UMKM Sekitar</b>
+        <ul style="margin:4px 0 6px 16px; padding:0;">{bagian_umkm}</ul>
+        <hr style="margin:6px 0;">
+        <b>📍 Discovery Pins</b>
+        <ul style="margin:4px 0 0 16px; padding:0;">{bagian_pin}</ul>
+    </div>
+    """
+
+
+# ============================================================
+# RENDER MAP
+# ============================================================
+
+def render_map(user=None):
+    st.subheader("🗺️ Peta Interaktif & Rute Antarmoda KomuterPlay")
+    st.caption(
+        "Jelajahi koridor MRT Jakarta, cari rute tercepat, temukan UMKM lokal, "
+        "dan lakukan check-in di Discovery Pins."
+    )
+
     if st.session_state.get("map_notif"):
         st.success(st.session_state.map_notif)
         st.session_state.map_notif = None
 
-    # 2. Panel Pencarian Rute Antarmoda
+    data = muat_data_map()
+    if not data:
+        return
+
+    stasiun = data.get("stasiun_halte", [])
+    koneksi = data.get("koneksi_antarmoda", [])
+    umkm = data.get("info_lokasi", [])
+    discovery = data.get("discovery_pins", [])
+
+    if not stasiun:
+        st.warning("Data stasiun belum tersedia.")
+        return
+
+    stasiun_by_id = {item["id"]: item for item in stasiun}
+    nama_to_id = {item["nama"]: item["id"] for item in stasiun}
+    nama_stasiun = list(nama_to_id.keys())
+
+    # ========================================================
+    # PENCARIAN RUTE
+    # ========================================================
     with st.container(border=True):
         st.markdown("#### 🔍 Cari Rute Perjalanan")
-        c1, c2 = st.columns(2)
-        asal_nama = c1.selectbox("Stasiun Asal", daftar_nama, index=0)
-        tujuan_nama = c2.selectbox("Stasiun Tujuan", daftar_nama, index=len(daftar_nama) - 1)
 
-        asal_id = nama_ke_id[asal_nama]
-        tujuan_id = nama_ke_id[tujuan_nama]
+        kolom_asal, kolom_tujuan = st.columns(2)
+        with kolom_asal:
+            asal = st.selectbox("Stasiun Asal", nama_stasiun, key="map_asal")
+        with kolom_tujuan:
+            tujuan = st.selectbox(
+                "Stasiun Tujuan",
+                nama_stasiun,
+                index=len(nama_stasiun) - 1,
+                key="map_tujuan",
+            )
 
+        asal_id = nama_to_id[asal]
+        tujuan_id = nama_to_id[tujuan]
         jalur_ids = []
+
         if asal_id == tujuan_id:
-            st.warning("Pilih stasiun asal dan tujuan yang berbeda untuk melihat rute.")
+            st.info("Pilih stasiun asal dan tujuan yang berbeda.")
         else:
-            hasil_jalur = cari_jalur(asal_id, tujuan_id)
-            hasil_rute = cari_rute(asal_id, tujuan_id)
+            try:
+                hasil_jalur = cari_jalur(asal_id, tujuan_id)
+                hasil_rute = cari_rute(asal_id, tujuan_id)
+                jalur_ids = ambil_daftar_rute(hasil_jalur)
 
-            if hasil_jalur:
-                jalur_ids = hasil_jalur["jalur"]
-                nama_jalur = " ➔ ".join(id_ke_stasiun[sid]["nama"] for sid in jalur_ids)
+                if hasil_jalur and jalur_ids and hasil_rute:
+                    nama_jalur = [
+                        stasiun_by_id[sid]["nama"]
+                        for sid in jalur_ids
+                        if sid in stasiun_by_id
+                    ]
 
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Estimasi Waktu", f"{hasil_rute['estimasi_menit']} Menit")
-                m2.metric("Estimasi Tarif", f"Rp {hasil_rute['total_tarif']:,}")
-                m3.metric("Potensi Reward", f"+{hasil_rute['poin_reward']} Poin")
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric("Estimasi Waktu", f"{hasil_rute['estimasi_menit']} menit")
+                    m2.metric("Estimasi Tarif", format_rupiah(hasil_rute["total_tarif"]))
+                    m3.metric("Potensi Reward", f"+{hasil_rute['poin_reward']} poin")
 
-                st.caption(f"**Moda:** {', '.join(hasil_rute['moda'])} | **Rute:** {nama_jalur}")
-            else:
-                st.error("Rute antar stasiun tersebut belum tersedia.")
+                    st.success(" ➜ ".join(nama_jalur))
+                    st.caption("Moda: " + ", ".join(hasil_rute["moda"]))
+                else:
+                    st.warning("Rute belum ditemukan.")
+            except Exception as error:
+                st.error(f"Gagal mencari rute: {error}")
 
-    # 3. Render Peta Interaktif Folium
-    peta = folium.Map(location=[-6.2185, 106.8110], zoom_start=13, tiles="OpenStreetMap")
+    # ========================================================
+    # KOORDINAT & RENDER PETA FOLIUM
+    # ========================================================
+    koordinat_by_id = {}
+    for item in stasiun:
+        try:
+            koordinat_by_id[item["id"]] = [
+                float(item["latitude"]),
+                float(item["longitude"]),
+            ]
+        except (KeyError, TypeError, ValueError):
+            continue
 
-    # Gambar garis rute (PolyLine) jika rute ditemukan
+    if not koordinat_by_id:
+        st.error("Koordinat stasiun tidak tersedia.")
+        return
+
+    koordinat_semua = list(koordinat_by_id.values())
+    pusat_lat = sum(titik[0] for titik in koordinat_semua) / len(koordinat_semua)
+    pusat_lon = sum(titik[1] for titik in koordinat_semua) / len(koordinat_semua)
+
+    peta = folium.Map(
+        location=[pusat_lat, pusat_lon],
+        zoom_start=13,
+        tiles="OpenStreetMap",
+        control_scale=True,
+    )
+
+    # Garis koridor MRT utama (biru)
+    koridor_ids = buat_koridor_mrt(koneksi)
+    koordinat_koridor = [
+        koordinat_by_id[sid] for sid in koridor_ids if sid in koordinat_by_id
+    ]
+    if len(koordinat_koridor) >= 2:
+        folium.PolyLine(
+            locations=koordinat_koridor,
+            color="#1769AA",
+            weight=6,
+            opacity=0.85,
+            tooltip="Koridor MRT Jakarta",
+        ).add_to(peta)
+
+    # Garis rute pilihan (oranye)
     if len(jalur_ids) >= 2:
         koordinat_rute = [
-            [id_ke_stasiun[sid]["latitude"], id_ke_stasiun[sid]["longitude"]]
-            for sid in jalur_ids
+            koordinat_by_id[sid] for sid in jalur_ids if sid in koordinat_by_id
         ]
-        folium.PolyLine(
-            locations=koordinat_rute,
-            color="#0B3D91",
-            weight=5,
-            opacity=0.85,
-            tooltip="Jalur Rute Terpilih"
-        ).add_to(peta)
+        if len(koordinat_rute) >= 2:
+            folium.PolyLine(
+                locations=koordinat_rute,
+                color="#F59E0B",
+                weight=8,
+                opacity=1,
+                tooltip="Rute pilihan KomuterPlay",
+            ).add_to(peta)
 
-    # Tambahkan marker tiap stasiun lengkap dengan pop-up info organik
-    for s in daftar_stasiun:
-        sid = s["id"]
-        nama = s["nama"]
-        moda_str = ", ".join(s["moda"])
+    # Kelompokkan UMKM dan Discovery Pins berdasarkan stasiun
+    umkm_by_stasiun = {}
+    for item in umkm:
+        nama_st = ambil_stasiun_terdekat(item)
+        if nama_st:
+            umkm_by_stasiun.setdefault(nama_st, []).append(item)
 
-        # Warna marker sesuai peran di rute
+    discovery_by_stasiun = {}
+    for item in discovery:
+        nama_st = ambil_stasiun_terdekat(item)
+        if nama_st:
+            discovery_by_stasiun.setdefault(nama_st, []).append(item)
+
+    # Marker semua stasiun (warna membedakan Asal, Tujuan, & stasiun lain)
+    for item in stasiun:
+        sid = item["id"]
+        if sid not in koordinat_by_id:
+            continue
+
+        nama = item["nama"]
+        koordinat = koordinat_by_id[sid]
+        popup_html = buat_popup_stasiun(
+            item,
+            umkm_by_stasiun.get(nama, []),
+            discovery_by_stasiun.get(nama, []),
+        )
+
         if jalur_ids and sid == jalur_ids[0]:
-            warna, ikon = "green", "play"
+            fill_warna = "#16A34A"  # Hijau: Asal
         elif jalur_ids and sid == jalur_ids[-1]:
-            warna, ikon = "red", "flag"
+            fill_warna = "#DC2626"  # Merah: Tujuan
         elif sid in jalur_ids:
-            warna, ikon = "orange", "train"
+            fill_warna = "#F59E0B"  # Oranye: Dilewati
         else:
-            warna, ikon = "blue", "info-sign"
+            fill_warna = "#1769AA"  # Biru: Stasiun lainnya
 
-        # Susun konten HTML pop-up (Info Organik UMKM + Discovery Pin)
-        umkm_list = umkm_per_stasiun.get(nama, [])
-        umkm_html = "".join(
-            f"<li><b>{u['nama']}</b>: {u['deskripsi']}</li>" for u in umkm_list
-        ) or "<li>Belum ada data UMKM</li>"
-
-        pin_list = pin_per_stasiun.get(nama, [])
-        pin_html = "".join(
-            f"<li>⭐ <b>{p['nama']}</b> (+{p['poin_reward']} Poin)</li>" for p in pin_list
-        ) or "<li>Tidak ada Discovery Pin</li>"
-
-        popup_html = f"""
-        <div style="width:240px; font-family:sans-serif; font-size:12px;">
-            <h4 style="margin:0 0 4px 0; color:#0B3D91;">🚆 {nama}</h4>
-            <b>Moda:</b> {moda_str}<br><hr style="margin:6px 0;">
-            <b>🍜 Info UMKM Sekitar:</b>
-            <ul style="margin:2px 0 6px 14px; padding:0;">{umkm_html}</ul>
-            <b>📍 Discovery Pin Terdekat:</b>
-            <ul style="margin:2px 0 0 14px; padding:0;">{pin_html}</ul>
-        </div>
-        """
-
-        folium.Marker(
-            location=[s["latitude"], s["longitude"]],
-            popup=folium.Popup(popup_html, max_width=270),
-            tooltip=f"{nama} ({moda_str})",
-            icon=folium.Icon(color=warna, icon=ikon)
+        folium.CircleMarker(
+            location=koordinat,
+            radius=9 if (jalur_ids and sid in (jalur_ids[0], jalur_ids[-1])) else 7,
+            color="#FFFFFF",
+            weight=2,
+            fill=True,
+            fill_color=fill_warna,
+            fill_opacity=1,
+            tooltip=nama,
+            popup=folium.Popup(popup_html, max_width=320),
         ).add_to(peta)
 
-    # returned_objects=[] mencegah halaman reload terus-menerus saat peta digeser
-    st_folium(peta, use_container_width=True, height=450, returned_objects=[])
+    peta.fit_bounds(koordinat_semua)
 
-    # 4. Fitur Check-In Discovery Pins (Bonus Poin + Anti Klaim Ganda)
+    st.markdown("#### 🚉 Peta Jalur dan Stasiun")
+    st_folium(
+        peta,
+        height=520,
+        use_container_width=True,
+        returned_objects=[],
+        key="komuterplay_map_v2",
+    )
+
+    # Legenda Peta
+    l1, l2, l3, l4 = st.columns(4)
+    l1.caption("🟢 **Stasiun Asal**")
+    l2.caption("🔴 **Stasiun Tujuan**")
+    l3.caption("🔷 **Garis Biru:** Koridor MRT")
+    l4.caption("🟠 **Garis Oranye:** Rute Dipilih")
+
+    # ========================================================
+    # DISCOVERY PINS (CHECK-IN + BONUS POIN)
+    # ========================================================
     st.divider()
     st.markdown("#### 📍 Discovery Pins — Check-In & Dapatkan Poin")
-    st.caption("Kunjungi titik ruang publik di sekitar stasiun dan lakukan check-in untuk bonus poin.")
+    st.caption(
+        "Kunjungi titik ruang publik sekitar stasiun dan lakukan check-in untuk bonus poin."
+    )
 
     if "checked_in_pins" not in st.session_state:
         st.session_state.checked_in_pins = set()
 
-    pins = data.get("discovery_pins", [])
-    col_kiri, col_kanan = st.columns(2)
+    if discovery:
+        col_kiri, col_kanan = st.columns(2)
+        for idx, pin in enumerate(discovery):
+            kolom = col_kiri if idx % 2 == 0 else col_kanan
+            pin_id = pin.get("id", f"pin_{idx}")
+            poin_reward = int(pin.get("poin_reward", 0))
+            stasiun_dekat = ambil_stasiun_terdekat(pin) or "Belum ditentukan"
+            sudah_checkin = pin_id in st.session_state.checked_in_pins
 
-    for idx, pin in enumerate(pins):
-        kolom = col_kiri if idx % 2 == 0 else col_kanan
-        sudah_checkin = pin["id"] in st.session_state.checked_in_pins
+            with kolom:
+                with st.container(border=True):
+                    st.markdown(f"**📌 {pin.get('nama', 'Discovery Pin')}**")
+                    st.caption(f"🚆 Dekat Stasiun {stasiun_dekat} • ⭐ +{poin_reward} Poin")
+                    st.write(pin.get("deskripsi", "Tidak ada deskripsi."))
 
-        with kolom:
-            with st.container(border=True):
-                st.markdown(f"**📌 {pin['nama']}**")
-                st.caption(f"🚆 Dekat Stasiun {pin['nama_stasiun']} • ⭐ +{pin['poin_reward']} Poin")
-                st.write(pin["deskripsi"])
-
-                if sudah_checkin:
-                    st.button(
-                        "✅ Sudah Check-In",
-                        key=f"pin_{pin['id']}",
-                        disabled=True,
-                        use_container_width=True
-                    )
-                else:
-                    if st.button(
-                        f"Check-In (+{pin['poin_reward']} Poin)",
-                        key=f"pin_{pin['id']}",
-                        type="primary",
-                        use_container_width=True
-                    ):
-                        user.tambah_poin(pin["poin_reward"])
-                        simpan_akun(user)
-                        st.session_state.checked_in_pins.add(pin["id"])
-                        st.session_state.map_notif = (
-                            f"Check-in di {pin['nama']} berhasil! +{pin['poin_reward']} Poin ditambahkan."
+                    if sudah_checkin:
+                        st.button(
+                            "✅ Sudah Check-In",
+                            key=f"pin_{pin_id}",
+                            disabled=True,
+                            use_container_width=True,
                         )
-                        st.rerun()
+                    else:
+                        if st.button(
+                            f"Check-In (+{poin_reward} Poin)",
+                            key=f"pin_{pin_id}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            if user is not None:
+                                user.tambah_poin(poin_reward)
+                                simpan_akun(user)
+                            st.session_state.checked_in_pins.add(pin_id)
+                            st.session_state.map_notif = (
+                                f"Check-in di {pin.get('nama', 'lokasi')} berhasil! "
+                                f"+{poin_reward} Poin ditambahkan."
+                            )
+                            st.rerun()
+    else:
+        st.info("Belum ada Discovery Pins.")
+
+    # ========================================================
+    # DAFTAR UMKM SEKITAR STASIUN
+    # ========================================================
+    st.divider()
+    st.markdown("#### 🍜 UMKM Sekitar Stasiun")
+
+    if umkm:
+        for lokasi in umkm:
+            with st.expander(lokasi.get("nama", "UMKM")):
+                st.write(lokasi.get("deskripsi", "Tidak ada deskripsi."))
+                st.caption(
+                    "Stasiun terdekat: "
+                    + (ambil_stasiun_terdekat(lokasi) or "Belum ditentukan")
+                )
+    else:
+        st.info("Belum ada data UMKM.")
+
+
+if __name__ == "__main__":
+    render_map()
