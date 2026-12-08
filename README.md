@@ -5,16 +5,44 @@ Fakultas Ilmu Komputer, Universitas Indonesia
 Kelas, Kelompok: D, Kelompok 15
 
 > **🔗 Tautan Penting:**
-> - **Live Web App (Streamlit):** [isi pengguna: tempel link deploy Streamlit Cloud setelah Tahap 4]
+> - **Live Web App (Streamlit):** [Buka Aplikasi KomuterPlay](https://komuter-play.streamlit.app)
 > - **Video Demonstrasi (YouTube):** [isi pengguna: tempel link video YouTube maksimal 15 menit]
 
 ---
 
-## 📌 Latar Belakang & Solusi
+## 📌 Latar Belakang, Bukti Masalah & Solusi
 
-Masyarakat komuter di Jakarta sering menghadapi dua hambatan utama dalam menggunakan transportasi umum: rumitnya perencanaan perpindahan antarmoda (KRL, MRT, Transjakarta, dan ojek online penghubung) serta rendahnya motivasi untuk beralih dari kendaraan pribadi.
+### 🎯 Pengguna Sasaran
+Mahasiswa dan pekerja harian komuter wilayah Jabodetabek usia **18–35 tahun**, khususnya pengguna aktif koridor percontohan **Sudirman – Thamrin – Blok M** yang mengandalkan kombinasi KRL, MRT, Transjakarta, dan ojek online penghubung.
 
-**KomuterPlay** hadir sebagai aplikasi web interaktif berbasis Python yang menyatukan pencarian rute antarmoda tercepat, peta interaktif berinfo lokal (UMKM & ruang publik), pembayaran terpadu (E-Money, Tiket QR, dan simulasi KMT), serta sistem gamifikasi (*Daily Streak, Task & Event, Discovery Pins,* dan *Redeem Point*) dalam satu ekosistem yang konsisten.
+### 📊 Bukti Pendukung Masalah
+1. **Data Sekunder Transportasi Jakarta:**
+   - Jangkauan infrastruktur transportasi publik Jakarta telah mencapai **93% wilayah**, namun tingkat penggunaannya (*mode share*) baru sekitar **22%**—menunjukkan bahwa hambatan utama bukan hanya armada, melainkan pengalaman transit yang masih rumit dan kurang menarik.
+   - Menurut *TomTom Traffic Index 2025*, rata-rata tingkat kemacetan Jakarta mencapai **59,8%** dengan **125 jam per tahun** terbuang di kemacetan jam sibuk, sementara total perjalanan Transjakarta, MRT, dan LRT menembus **461 juta perjalanan**.
+
+2. **Hasil Mini-Wawancara Pengguna KRL (3 Responden Komuter):**
+   - **Kesulitan Transit & Navigasi Stasiun (3/3 responden):** Responden mengeluhkan jarak pindah moda KRL–MRT yang melelahkan, kebingungan menentukan rute transit, serta sulitnya mencari pintu keluar (*exit gate*) atau arah stasiun transit saat pertama kali berkunjung.
+   - **Fragmentasi Aplikasi:** Pengguna masih harus berpindah hingga **3 aplikasi berbeda** (*Google Maps*, *Gojek*, dan *MyMRTJ*) dalam satu perjalanan bila tidak membawa kartu fisik atau belum hafal lokasi.
+   - **Kebutuhan *Value Proposition* Baru:** Sebagian pengguna sudah nyaman dengan Google Maps untuk sekadar cek rute, sehingga dibutuhkan nilai tambah nyata (kemudahan tiket terpadu + insentif poin/voucher) agar mereka tertarik beralih dan rutin naik transportasi umum (2/3 menyatakan tertarik langsung, 1/3 siap mempertimbangkan jika ada *value proposition* lebih).
+
+### 💡 Solusi & Dampak Positif **KomuterPlay**
+**KomuterPlay** menyatukan pencarian rute antarmoda tercepat (Dijkstra), peta interaktif berinfo lokal (UMKM & ruang publik), pembayaran terpadu (E-Money, Tiket QR, simulasi KMT, Ojol), serta gamifikasi (*Daily Streak, Task & Event, Discovery Pins, Redeem Point*) dalam satu aplikasi web.
+
+**Dampak Positif:**
+- **Bagi Komuter:** Memangkas perpindahan 3–4 aplikasi menjadi satu alur terpadu dan memberikan keuntungan finansial langsung melalui penukaran poin.
+- **Bagi Lingkungan & Kota:** Mendorong peralihan kebiasaan dari kendaraan pribadi ke transportasi umum untuk membantu menekan kemacetan dan emisi karbon.
+- **Bagi UMKM Lokal:** Meningkatkan eksposur kuliner dan ruang publik sekitar stasiun melalui *pop-up* info organik dan *Discovery Pins*.
+
+### 🏆 Keunikan & Nilai Tambah Solusi (Perbandingan Benchmark)
+
+| Aplikasi / Platform | Rute Antarmoda | Ojol Penghubung | Tiket QR & KMT | Peta Info UMKM & *Discovery Pins* | Gamifikasi (*Streak, Task, Redeem*) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **KomuterPlay** | Ya (Dijkstra) | Ya (Simulasi) | Ya (QR + KMT) | Ya | Ya (Lengkap) |
+| **JakLingko (JLI)** | Ya | Tidak | Ya (QR + NFC) | Tidak | Tidak |
+| **GoTransit (Gojek)** | Terbatas (KRL) | Ya | QR saja | Tidak | Tidak |
+| **MyMRTJ** | Khusus MRT | Tidak | QR MRT saja | Info tenant saja | Poin & Voucher saja |
+| **Google Maps** | Ya | Tidak | Tidak | Tidak | Tidak |
+| **BetterPoints (Global)** | Pelacak saja | Tidak | Tidak | Tidak | Ya (Lengkap) |
 
 ---
 
