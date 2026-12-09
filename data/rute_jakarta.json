@@ -1,16 +1,21 @@
+
 {
   "metadata": {
     "nama_proyek": "KomuterPlay",
     "wilayah_pilot": "Sudirman-Thamrin-Blok M",
     "status_data": "prototype",
-    "catatan": "Koordinat, tarif, dan durasi merupakan data demo yang perlu diverifikasi sebelum digunakan sebagai data final."
+    "catatan": "Koordinat, tarif, durasi, dan informasi lokasi merupakan data demo yang perlu diverifikasi sebelum digunakan sebagai data final."
   },
   "stasiun_halte": [
     {
       "id": "dukuh_atas",
       "nama": "Dukuh Atas BNI",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta", "KRL Commuter Line", "Transjakarta"],
+      "moda": [
+        "MRT Jakarta",
+        "KRL Commuter Line",
+        "Transjakarta"
+      ],
       "latitude": -6.2004,
       "longitude": 106.8228
     },
@@ -18,15 +23,20 @@
       "id": "bundaran_hi",
       "nama": "Bundaran HI",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta", "Transjakarta"],
+      "moda": [
+        "MRT Jakarta",
+        "Transjakarta"
+      ],
       "latitude": -6.1935,
-      "longitude": 106.8230
+      "longitude": 106.823
     },
     {
       "id": "setiabudi",
       "nama": "Setiabudi Astra",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta"],
+      "moda": [
+        "MRT Jakarta"
+      ],
       "latitude": -6.2087,
       "longitude": 106.8218
     },
@@ -34,7 +44,10 @@
       "id": "bendungan_hilir",
       "nama": "Bendungan Hilir",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta", "Transjakarta"],
+      "moda": [
+        "MRT Jakarta",
+        "Transjakarta"
+      ],
       "latitude": -6.2191,
       "longitude": 106.8175
     },
@@ -42,7 +55,9 @@
       "id": "istora",
       "nama": "Istora Mandiri",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta"],
+      "moda": [
+        "MRT Jakarta"
+      ],
       "latitude": -6.2222,
       "longitude": 106.8017
     },
@@ -50,7 +65,9 @@
       "id": "senayan",
       "nama": "Senayan Mastercard",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta"],
+      "moda": [
+        "MRT Jakarta"
+      ],
       "latitude": -6.2265,
       "longitude": 106.8025
     },
@@ -58,7 +75,10 @@
       "id": "asean",
       "nama": "ASEAN",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta", "Transjakarta"],
+      "moda": [
+        "MRT Jakarta",
+        "Transjakarta"
+      ],
       "latitude": -6.2383,
       "longitude": 106.7983
     },
@@ -66,9 +86,12 @@
       "id": "blok_m",
       "nama": "Blok M BCA",
       "jenis": "stasiun",
-      "moda": ["MRT Jakarta", "Transjakarta"],
+      "moda": [
+        "MRT Jakarta",
+        "Transjakarta"
+      ],
       "latitude": -6.2442,
-      "longitude": 106.7990
+      "longitude": 106.799
     }
   ],
   "koneksi_antarmoda": [
@@ -128,6 +151,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Honey Loaf",
       "stasiun_terdekat": "Dukuh Atas BNI",
+      "stasiun_terdekat_id": "dukuh_atas",
       "nama_stasiun": "Dukuh Atas BNI",
       "deskripsi": "Kandidat tenant UMKM kuliner di Stasiun Dukuh Atas BNI.",
       "status_verifikasi": "terverifikasi"
@@ -137,6 +161,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Kedai Zainal Fanani 1967 Kebon Kacang",
       "stasiun_terdekat": "Bundaran HI",
+      "stasiun_terdekat_id": "bundaran_hi",
       "nama_stasiun": "Bundaran HI",
       "deskripsi": "Kedai nasi uduk khas Betawi di kawasan Kebon Kacang.",
       "status_verifikasi": "terverifikasi"
@@ -146,6 +171,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Homi Kitchen Setiabudi",
       "stasiun_terdekat": "Setiabudi Astra",
+      "stasiun_terdekat_id": "setiabudi",
       "nama_stasiun": "Setiabudi Astra",
       "deskripsi": "Kandidat usaha kuliner kecil di kawasan Setiabudi.",
       "status_verifikasi": "terverifikasi"
@@ -155,6 +181,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Bopet Mini-Benhil",
       "stasiun_terdekat": "Bendungan Hilir",
+      "stasiun_terdekat_id": "bendungan_hilir",
       "nama_stasiun": "Bendungan Hilir",
       "deskripsi": "Rumah makan Padang di kawasan Bendungan Hilir.",
       "status_verifikasi": "terverifikasi"
@@ -164,6 +191,7 @@
       "kategori": "umkm_kuliner",
       "nama": "On3 Coffee",
       "stasiun_terdekat": "Istora Mandiri",
+      "stasiun_terdekat_id": "istora",
       "nama_stasiun": "Istora Mandiri",
       "deskripsi": "Kedai kopi di kawasan GBK, dekat pintu 7.",
       "status_verifikasi": "terverifikasi"
@@ -173,6 +201,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Mikro Espresso",
       "stasiun_terdekat": "Senayan Mastercard",
+      "stasiun_terdekat_id": "senayan",
       "nama_stasiun": "Senayan Mastercard",
       "deskripsi": "Kedai kopi di Jalan Hang Tuah, sekitar kawasan STC Senayan.",
       "status_verifikasi": "terverifikasi"
@@ -182,6 +211,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Kopi di.bawahtangga MRT ASEAN",
       "stasiun_terdekat": "ASEAN",
+      "stasiun_terdekat_id": "asean",
       "nama_stasiun": "ASEAN",
       "deskripsi": "Kios kopi di area Stasiun MRT ASEAN.",
       "status_verifikasi": "terverifikasi"
@@ -191,6 +221,7 @@
       "kategori": "umkm_kuliner",
       "nama": "Ayam Renald",
       "stasiun_terdekat": "Blok M BCA",
+      "stasiun_terdekat_id": "blok_m",
       "nama_stasiun": "Blok M BCA",
       "deskripsi": "Tenant kuliner di Blok M Hub yang diberitakan sebagai usaha pindahan dari Blok M Distrik.",
       "status_verifikasi": "terverifikasi"
@@ -201,6 +232,7 @@
       "id": "pin_001",
       "nama": "Taman Dukuh Atas",
       "stasiun_terdekat": "Dukuh Atas BNI",
+      "stasiun_terdekat_id": "dukuh_atas",
       "nama_stasiun": "Dukuh Atas BNI",
       "deskripsi": "Ruang publik di kawasan transit Dukuh Atas.",
       "poin_reward": 30,
@@ -210,6 +242,7 @@
       "id": "pin_002",
       "nama": "Monumen Selamat Datang",
       "stasiun_terdekat": "Bundaran HI",
+      "stasiun_terdekat_id": "bundaran_hi",
       "nama_stasiun": "Bundaran HI",
       "deskripsi": "Landmark ikonik di kawasan Bundaran HI.",
       "poin_reward": 30,
@@ -219,6 +252,7 @@
       "id": "pin_003",
       "nama": "Chillax Sudirman",
       "stasiun_terdekat": "Setiabudi Astra",
+      "stasiun_terdekat_id": "setiabudi",
       "nama_stasiun": "Setiabudi Astra",
       "deskripsi": "Ruang publik di kawasan Setiabudi.",
       "poin_reward": 30,
@@ -228,6 +262,7 @@
       "id": "pin_004",
       "nama": "JPO Phinisi",
       "stasiun_terdekat": "Bendungan Hilir",
+      "stasiun_terdekat_id": "bendungan_hilir",
       "nama_stasiun": "Bendungan Hilir",
       "deskripsi": "Jembatan penyeberangan ikonik di kawasan Sudirman-Bendungan Hilir.",
       "poin_reward": 30,
@@ -237,6 +272,7 @@
       "id": "pin_005",
       "nama": "Hutan Kota GBK",
       "stasiun_terdekat": "Istora Mandiri",
+      "stasiun_terdekat_id": "istora",
       "nama_stasiun": "Istora Mandiri",
       "deskripsi": "Ruang hijau dan area jalan kaki di kompleks GBK.",
       "poin_reward": 30,
@@ -246,6 +282,7 @@
       "id": "pin_006",
       "nama": "Gelora Bung Karno (GBK)",
       "stasiun_terdekat": "Senayan Mastercard",
+      "stasiun_terdekat_id": "senayan",
       "nama_stasiun": "Senayan Mastercard",
       "deskripsi": "Kompleks olahraga nasional dan ruang terbuka hijau populer di jantung kawasan Senayan.",
       "poin_reward": 30,
@@ -255,6 +292,7 @@
       "id": "pin_007",
       "nama": "M Bloc Space",
       "stasiun_terdekat": "ASEAN",
+      "stasiun_terdekat_id": "asean",
       "nama_stasiun": "ASEAN",
       "deskripsi": "Ruang publik kreatif, pusat kuliner lokal, dan area nongkrong populer di koridor ASEAN-Blok M.",
       "poin_reward": 30,
@@ -264,6 +302,7 @@
       "id": "pin_008",
       "nama": "Taman Literasi Martha Christina Tiahahu",
       "stasiun_terdekat": "Blok M BCA",
+      "stasiun_terdekat_id": "blok_m",
       "nama_stasiun": "Blok M BCA",
       "deskripsi": "Taman publik dan ruang aktivitas di kawasan Blok M.",
       "poin_reward": 30,
@@ -271,3 +310,4 @@
     }
   ]
 }
+
