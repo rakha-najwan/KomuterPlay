@@ -13,17 +13,29 @@ DATA_PATH = (
 
 
 def muat_data():
-    """Membaca dataset transportasi dari file JSON."""
+    """
+    Memuat dataset transportasi Jakarta dari file JSON.
+
+    Returns:
+        dict: Data stasiun, halte, dan koneksi antarmoda.
+    """
     with open(DATA_PATH, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
 def cari_jalur(asal, tujuan):
     """
-    Mencari jalur tercepat menggunakan algoritma Dijkstra.
+    Menentukan jalur dengan estimasi waktu perjalanan terendah
+    menggunakan algoritma Dijkstra.
 
-    Hasil internal berisi urutan stasiun, moda,
-    total tarif, dan estimasi waktu.
+    Args:
+        asal (str): ID stasiun atau halte keberangkatan.
+        tujuan (str): ID stasiun atau halte tujuan.
+
+    Returns:
+        dict | None: Informasi jalur, moda, tarif, dan estimasi
+        waktu. Mengembalikan None jika jalur tidak ditemukan
+        atau ID stasiun tidak valid.
     """
     data = muat_data()
 
@@ -151,8 +163,15 @@ def cari_jalur(asal, tujuan):
 
 def cari_rute(asal, tujuan):
     """
-    Fungsi utama sesuai kontrak tim.
-    Mengembalikan informasi rute dan poin reward.
+    Menyediakan hasil pencarian rute sesuai kontrak integrasi tim.
+
+    Args:
+        asal (str): ID lokasi keberangkatan.
+        tujuan (str): ID lokasi tujuan.
+
+    Returns:
+        dict: Informasi moda transportasi, total tarif,
+        estimasi waktu perjalanan, dan poin reward.
     """
     hasil = cari_jalur(asal, tujuan)
 
