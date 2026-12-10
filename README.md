@@ -6,7 +6,7 @@ Kelas, Kelompok: D, Kelompok 15
 
 > **🔗 Tautan Penting:**
 > - **Live Web App (Streamlit):** [Buka Aplikasi KomuterPlay](https://komuter-play.streamlit.app)
-> - **Video Demonstrasi (YouTube):** [isi pengguna: tempel link video YouTube maksimal 15 menit]
+> - **Video Demonstrasi (YouTube):** [Tonton Demo dan Bedah Kode Aplikasi](https://youtu.be/R7tkhdutmMk)
 
 ---
 
